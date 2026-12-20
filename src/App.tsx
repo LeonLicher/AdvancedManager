@@ -32,6 +32,7 @@ function App() {
     const [isSignedIn, setIsSignedIn] = useState(false)
     const [leagueId, setLeagueId] = useState('')
     const [userId, setUserId] = useState('')
+    const [sessionExpired, setSessionExpired] = useState(false)
     const [showCookieConsent, setShowCookieConsent] = useState(true)
 
     const [httpClient] = useState(
@@ -51,16 +52,25 @@ function App() {
         setShowCookieConsent(false)
     }
 
+    const handleSessionExpired = () => {
+        setSessionExpired(true)
+        setIsSignedIn(false)
+        setLeagueId('')
+        setUserId('')
+    }
+
     const handleSignInSuccess = (
         newToken: string,
         srvl: League[],
         newUserId: string,
-        newUserName: string
+        newUserName: string,
+        refreshToken: string | null
     ) => {
         setLeagueId(srvl[0].id)
         setUserId(newUserId)
         setIsSignedIn(true)
-        httpClient.setToken(newToken)
+        setSessionExpired(false)
+        httpClient.setSession(newToken, refreshToken, handleSessionExpired)
 
         httpClient
             .post('/api/log', {
@@ -109,6 +119,9 @@ function App() {
                                                 <Navigate to="/team" replace />
                                             ) : (
                                                 <SignIn
+                                                    sessionExpired={
+                                                        sessionExpired
+                                                    }
                                                     onSignInSuccess={
                                                         handleSignInSuccess
                                                     }

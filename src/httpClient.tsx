@@ -8,6 +8,9 @@ class HttpClient {
     private baseUrl: string
     private backendUrl: string
     private token: string | null = null
+    private refreshToken: string | null = null
+    private onExpired: () => void = () => {}
+    private recovery: Promise<boolean> | null = null
     public usedPlayerIds: Set<string> = new Set()
     private localPlayerIds: Set<string> = new Set()
 
@@ -16,8 +19,81 @@ class HttpClient {
         this.backendUrl = backendUrl
     }
 
-    public setToken(token: string) {
+    public setSession(
+        token: string,
+        refreshToken: string | null,
+        onExpired: () => void
+    ) {
         this.token = token
+        this.refreshToken = refreshToken
+        this.onExpired = onExpired
+    }
+
+    private expire(token: string) {
+        if (this.token !== token) return
+        this.token = null
+        this.refreshToken = null
+        this.onExpired()
+    }
+
+    private async rejectsSession(status: number, token: string) {
+        if (status === 401) return true
+        // A 403 can be limited to one league or action, so check the session
+        // itself before giving up on it.
+        const check = await fetch(`${this.baseUrl}/v4/user/settings`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+            },
+            cache: 'no-store',
+            signal: AbortSignal.timeout(10000),
+        })
+        return check.status === 401 || check.status === 403
+    }
+
+    /** Resolves to true if the rejected request is worth repeating. */
+    private async renew(token: string, status: number): Promise<boolean> {
+        // Another request already renewed (or dropped) this session.
+        if (this.token !== token) return this.token !== null
+        if (!(await this.rejectsSession(status, token))) return false
+
+        if (!this.refreshToken) {
+            this.expire(token)
+            return false
+        }
+
+        try {
+            const response = await fetch(
+                `${this.baseUrl}/v4/user/refreshtokens`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({ rtkn: this.refreshToken }),
+                    signal: AbortSignal.timeout(15000),
+                }
+            )
+            if (!response.ok) throw new Error('Refresh failed')
+            const data = await response.json()
+            if (data.err || !data.tkn) throw new Error('Missing access token')
+
+            this.token = data.tkn
+            this.refreshToken = data.rtkn || this.refreshToken
+            return true
+        } catch {
+            this.expire(token)
+            return false
+        }
+    }
+
+    // Simultaneous failures share one renewal: the refresh token rotates.
+    private recover(token: string, status: number) {
+        this.recovery ??= this.renew(token, status).finally(() => {
+            this.recovery = null
+        })
+        return this.recovery
     }
 
     // Method to fetch and store player IDs initially
@@ -41,30 +117,49 @@ class HttpClient {
             fullUrl = `${this.baseUrl}${url}`
         }
 
-        const requestHeaders = new Headers(headers)
-        requestHeaders.append('Content-Type', 'application/json')
-        requestHeaders.append('Accept', 'application/json')
-
-        if (this.token && url.includes('v4')) {
-            requestHeaders.append('Authorization', `Bearer ${this.token}`)
-        }
-
-        try {
-            const response = await fetch(fullUrl, {
+        const send = (token: string | null) => {
+            const requestHeaders = new Headers(headers)
+            requestHeaders.append('Content-Type', 'application/json')
+            requestHeaders.append('Accept', 'application/json')
+            if (token) {
+                requestHeaders.append('Authorization', `Bearer ${token}`)
+            }
+            return fetch(fullUrl, {
                 method,
                 headers: requestHeaders,
                 body: body ? JSON.stringify(body) : undefined,
             })
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`)
-            }
-
-            const responseData: T = await response.json()
-            return responseData
-        } catch (error) {
-            throw error
         }
+
+        const authenticated =
+            url.startsWith('/v4/') &&
+            url !== '/v4/user/login' &&
+            url !== '/v4/user/refreshtokens'
+        const token = authenticated ? this.token : null
+        const rejected = (status: number) => status === 401 || status === 403
+
+        let response = await send(token)
+        if (
+            token &&
+            rejected(response.status) &&
+            (await this.recover(token, response.status)) &&
+            this.token
+        ) {
+            const fresh = this.token
+            response = await send(fresh)
+            if (
+                rejected(response.status) &&
+                (await this.rejectsSession(response.status, fresh))
+            ) {
+                this.expire(fresh)
+            }
+        }
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`)
+        }
+
+        return response.json()
     }
 
     public get<T>(url: string, headers?: HeadersInit): Promise<T> {

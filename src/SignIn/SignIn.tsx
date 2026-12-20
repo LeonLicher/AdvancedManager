@@ -5,14 +5,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import './SignIn.scss';
 
 interface SignInProps {
-  onSignInSuccess: (chttkn: string, srvl: League[], userId: string, userName: string) => void;
+  onSignInSuccess: (chttkn: string, srvl: League[], userId: string, userName: string, refreshToken: string | null) => void;
   handleSignInAttempt: (success: boolean, userName: string, error?: string) => void;
+  sessionExpired: boolean;
 }
 
 export interface LoginResponse {
   u: User;
   srvl: League[];
   tkn: string;
+  rtkn?: string;
   tknex: string;
   chttkn: string;
   chtknex: string;
@@ -189,7 +191,7 @@ const LeagueSelection: React.FC<LeagueSelectionProps> = ({ leagues, onLeagueSele
 );
 
 // Main SignIn Component
-const SignIn: React.FC<SignInProps> = ({ onSignInSuccess, handleSignInAttempt }) => {
+const SignIn: React.FC<SignInProps> = ({ onSignInSuccess, handleSignInAttempt, sessionExpired }) => {
   const httpClient = useHttpClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -272,7 +274,8 @@ const SignIn: React.FC<SignInProps> = ({ onSignInSuccess, handleSignInAttempt })
       loginResponse.tkn,
       reorderedLeagues,
       loginResponse.u.id,
-      loginResponse.u.email
+      loginResponse.u.email,
+      loginResponse.rtkn || null
     );
   };
 
@@ -292,7 +295,7 @@ const SignIn: React.FC<SignInProps> = ({ onSignInSuccess, handleSignInAttempt })
             password={password}
             setPassword={setPassword}
             isLoading={isLoading}
-            error={error}
+            error={error ?? (sessionExpired ? 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.' : null)}
             onSubmit={handleLogin}
             rememberMe={rememberMe}
             setRememberMe={setRememberMe}
