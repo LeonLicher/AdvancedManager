@@ -5,7 +5,26 @@
 `https://leonlicher.github.io`. This Worker forwards the request server-side and
 adds the CORS headers.
 
-## Deploy
+## Automatic deployment
+
+The [Deploy Kickbase Worker](../.github/workflows/deploy-worker.yml) workflow
+tests and bundles the Worker when a pull request or push to `main` changes
+Worker JavaScript, `worker/wrangler.toml`, or the workflow itself. Only a
+successful check on `main` can trigger deployment. GitHub Pages runs separately.
+
+In GitHub **Settings → Environments → cloudflare**, restrict deployments to the
+`main` branch and set these environment secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID` for the account that owns `kickbase-proxy`.
+- `CLOUDFLARE_API_TOKEN` from the
+  [Edit Cloudflare Workers template](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
+  scoped to that account.
+
+After rotating credentials or to redeploy without a code change, use
+**Actions → Deploy Kickbase Worker → Run workflow** and select `main`.
+The workflow leaves the D1 schema and the Worker's `ADMIN_TOKEN` unchanged.
+
+## Local deployment
 
 `wrangler` is a devDependency, so run these from the **repo root** (not from
 `worker/`) after `npm install`:

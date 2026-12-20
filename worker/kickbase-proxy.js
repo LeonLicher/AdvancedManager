@@ -158,6 +158,13 @@ async function handleProxy(request, origin) {
 
     const headers = new Headers()
     headers.set('Accept', 'application/json')
+    // Request Kickbase's own German labels, independent of the browser locale.
+    if (
+        url.pathname === '/v4/live/eventtypes' ||
+        url.pathname === '/v4/live/eventtypes/'
+    ) {
+        headers.set('Accept-Language', 'de-DE')
+    }
     headers.set(
         'User-Agent',
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
