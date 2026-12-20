@@ -13,7 +13,4 @@ export default defineConfig({
     },
     plugins: [react()],
     base: '/AdvancedManager/',
-    optimizeDeps: {
-        include: ['firebase/app', 'firebase/firestore'],
-    },
 })
