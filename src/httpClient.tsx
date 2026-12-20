@@ -102,7 +102,9 @@ class HttpClient {
             const response = await fetch('/player-images/players.json')
             const playerIds: string[] = await response.json()
             playerIds.forEach((id) => this.localPlayerIds.add(id))
-        } catch (error: any) {}
+        } catch {
+            // players.json is optional; fall back to remote images
+        }
     }
 
     private async request<T>(

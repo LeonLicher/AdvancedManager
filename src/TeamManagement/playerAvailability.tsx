@@ -76,7 +76,7 @@ export function calculateAdjustedPoints(
     player: Player,
     availability: PlayerAvailabilityInfo
 ): number {
-    let adjustedPoints = 0
+    let adjustedPoints: number
 
     if (!availability.isLikelyToPlay) {
         adjustedPoints = 0 // Player won't play, so expected points are 0
