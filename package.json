@@ -32,9 +32,6 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
     "date-fns": "^3.6.0",
-    "firebase": "^10.8.0",
-    "flatted": "^3.4.2",
-    "jsdom": "^16.5.3",
     "lodash": "^4.17.21",
     "lucide-react": "^0.468.0",
     "prettier": "^3.5.3",
@@ -42,9 +39,8 @@
     "react-beautiful-dnd": "^13.1.1",
     "react-dom": "^18.3.1",
     "react-icons": "^5.3.0",
-    "react-router-dom": "^6.26.2",
+    "react-router-dom": "^7.18.8",
     "recharts": "^2.13.3",
-    "shadcn-ui": "^0.9.4",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7"
   },
@@ -53,9 +49,9 @@
     "@types/react": "^18.3.3",
     "@types/react-beautiful-dnd": "^13.1.8",
     "@types/react-dom": "^18.3.0",
-    "@typescript-eslint/eslint-plugin": "^7.15.0",
-    "@typescript-eslint/parser": "^7.15.0",
-    "@vitejs/plugin-react": "^4.3.1",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.2",
@@ -65,8 +61,8 @@
     "sass": "^1.83.0",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.2.2",
-    "vite": "^5.4.21",
-    "wrangler": "^4.158.0"
+    "vite": "^6.4.6",
+    "wrangler": "^4.176.0"
   },
   "homepage": "https://leonlicher.github.io/AdvancedManager"
 }
