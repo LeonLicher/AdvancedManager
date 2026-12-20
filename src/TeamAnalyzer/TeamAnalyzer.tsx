@@ -171,7 +171,7 @@ const TeamAnalyzer: React.FC<TeamAnalyzerProps> = ({ leagueId, userId }) => {
                     }
 
                     // Fetch player's transfer history using cache
-                    let playerWithOwner = { ...player }
+                    const playerWithOwner = { ...player }
                     try {
                         const playerHistory =
                             await transferHistory.getTransferHistory(

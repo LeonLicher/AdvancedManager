@@ -245,7 +245,7 @@ const Calculator: React.FC<CalculatorProps> = ({ leagueId }) => {
         const updateTime = updateHour * 60 + updateMinute
 
         // Check each day from now until target
-        let checkDate = new Date(now)
+        const checkDate = new Date(now)
         while (checkDate < target) {
             // If we haven't passed today's update time yet, count today's update
             if (checkDate.getDate() === now.getDate()) {
